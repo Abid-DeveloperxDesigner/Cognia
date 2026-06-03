@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum RiskLevel {
+  Low
+  Moderate
+  High
+}
+
+model User {
+  id              String           @id @default(uuid())
+  name            String
+  email           String           @unique
+  passwordHash    String
+  role            Role             @default(STUDENT)
+  department      String
+  year            Int              @default(1)
+  responses       SurveyResponse[]
+  recommendations Recommendation[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model SurveyQuestion {
+  id        String   @id @default(uuid())
+  prompt    String
+  category  String
+  inputType String
+  min       Float?
+  max       Float?
+  options   Json?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SurveyResponse {
+  id                   String            @id @default(uuid())
+  studentId            String?
+  student              User?             @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  anonymous            Boolean           @default(false)
+  department           String
+  year                 Int
+  sleepHours           Float
+  screenTimeHours      Float
+  stressLevel          Int
+  academicPressure     Int
+  physicalActivityDays Int
+  mentalWellness       Int
+  topStressFactor      String
+  wellnessScore        WellnessScore?
+  recommendations      Recommendation[]
+  createdAt            DateTime          @default(now())
+}
+
+model WellnessScore {
+  id         String         @id @default(uuid())
+  responseId String         @unique
+  response   SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  score      Int
+  riskLevel  RiskLevel
+  createdAt  DateTime       @default(now())
+}
+
+model Recommendation {
+  id          String         @id @default(uuid())
+  studentId   String?
+  student     User?          @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  responseId  String
+  response    SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  priority    RiskLevel
+  createdAt   DateTime       @default(now())
+}
+
+model AnalyticsSnapshot {
+  id              String   @id @default(uuid())
+  totalResponses  Int
+  averageStress   Float
+  averageSleep    Float
+  wellnessScore   Float
+  highRiskStudents Int
+  payload         Json
+  createdAt       DateTime @default(now())
+}
